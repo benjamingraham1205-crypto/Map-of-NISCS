@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Northern Ice Aquatics Map</title>
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+  <style>
+    body { margin: 0; display: flex; font-family: Arial; }
+
+    #sidebar {
+      width: 320px;
+      height: 100vh;
+      overflow: auto;
+      background: #0b1b2b;
+      color: white;
+      padding: 10px;
+    }
+
+    #map {
+      flex: 1;
+      height: 100vh;
+    }
+
+    .item {
+      padding: 6px;
+      border-bottom: 1px solid #1f3a55;
+      cursor: pointer;
+    }
+
+    .item:hover {
+      background: #16324a;
+    }
+
+    h2 { font-size: 16px; margin-top: 20px; color: #7dd3fc; }
+
+    .tag {
+      font-size: 11px;
+      opacity: 0.7;
+    }
+  </style>
+</head>
+
+<body>
+
+<div id="sidebar">
+  <h1>Northern Ice Map</h1>
+
+  <h2>Nunavut</h2>
+  <div id="nunavut"></div>
+
+  <h2>NWT</h2>
+  <div id="nwt"></div>
+
+  <h2>Yukon</h2>
+  <div id="yukon"></div>
+</div>
+
+<div id="map"></div>
+
+<script>
+const map = L.map('map').setView([64, -100], 4);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 10
+}).addTo(map);
+
+const locations = [
+  // NUNAVUT (28)
+  {name:"Iqaluit", region:"Nunavut"},
+  {name:"Apex", region:"Nunavut"},
+  {name:"Pangnirtung", region:"Nunavut"},
+  {name:"Pond Inlet", region:"Nunavut"},
+  {name:"Clyde River", region:"Nunavut"},
+  {name:"Arctic Bay", region:"Nunavut"},
+  {name:"Resolute Bay", region:"Nunavut"},
+  {name:"Grise Fiord", region:"Nunavut"},
+  {name:"Qikiqtarjuaq", region:"Nunavut"},
+  {name:"Kimmirut", region:"Nunavut"},
+  {name:"Sanikiluaq", region:"Nunavut"},
+  {name:"Rankin Inlet", region:"Nunavut"},
+  {name:"Whale Cove", region:"Nunavut"},
+  {name:"Arviat", region:"Nunavut"},
+  {name:"Baker Lake", region:"Nunavut"},
+  {name:"Chesterfield Inlet", region:"Nunavut"},
+  {name:"Coral Harbour", region:"Nunavut"},
+  {name:"Cambridge Bay", region:"Nunavut"},
+  {name:"Kugluktuk", region:"Nunavut"},
+  {name:"Gjoa Haven", region:"Nunavut"},
+  {name:"Taloyoak", region:"Nunavut"},
+  {name:"Kugaaruk", region:"Nunavut"},
+
+  // NWT (48)
+  {name:"Yellowknife", region:"NWT"},
+  {name:"Dettah", region:"NWT"},
+  {name:"Ndilǫ", region:"NWT"},
+  {name:"Fort Smith", region:"NWT"},
+  {name:"Hay River", region:"NWT"},
+  {name:"Fort Resolution", region:"NWT"},
+  {name:"Behchokǫ̀", region:"NWT"},
+  {name:"Whatì", region:"NWT"},
+  {name:"Gamètì", region:"NWT"},
+  {name:"Wekweètì", region:"NWT"},
+  {name:"Fort Simpson", region:"NWT"},
+  {name:"Fort Liard", region:"NWT"},
+  {name:"Nahanni Butte", region:"NWT"},
+  {name:"Jean Marie River", region:"NWT"},
+  {name:"Norman Wells", region:"NWT"},
+  {name:"Tulita", region:"NWT"},
+  {name:"Fort Good Hope", region:"NWT"},
+  {name:"Colville Lake", region:"NWT"},
+  {name:"Inuvik", region:"NWT"},
+  {name:"Tuktoyaktuk", region:"NWT"},
+  {name:"Aklavik", region:"NWT"},
+  {name:"Fort McPherson", region:"NWT"},
+  {name:"Tsiigehtchic", region:"NWT"},
+
+  // YUKON (18)
+  {name:"Whitehorse", region:"Yukon"},
+  {name:"Riverdale", region:"Yukon"},
+  {name:"Porter Creek", region:"Yukon"},
+  {name:"Takhini", region:"Yukon"},
+  {name:"Haines Junction", region:"Yukon"},
+  {name:"Carcross", region:"Yukon"},
+  {name:"Tagish", region:"Yukon"},
+  {name:"Marsh Lake", region:"Yukon"},
+  {name:"Teslin", region:"Yukon"},
+  {name:"Carmacks", region:"Yukon"},
+  {name:"Pelly Crossing", region:"Yukon"},
+  {name:"Ross River", region:"Yukon"},
+  {name:"Faro", region:"Yukon"},
+  {name:"Dawson City", region:"Yukon"},
+  {name:"Mayo", region:"Yukon"},
+  {name:"Old Crow", region:"Yukon"},
+  {name:"Beaver Creek", region:"Yukon"},
+  {name:"Burwash Landing", region:"Yukon"}
+];
+
+const markers = [];
+
+function addToSidebar(containerId, item, marker) {
+  const div = document.createElement("div");
+  div.className = "item";
+  div.innerHTML = item.name + `<div class="tag">${item.region}</div>`;
+
+  div.onclick = () => {
+    map.setView(marker.getLatLng(), 6);
+    marker.openPopup();
+  };
+
+  document.getElementById(containerId).appendChild(div);
+}
+
+// Geocode each location automatically
+locations.forEach((loc) => {
+  fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${loc.name}, Canada`)
+    .then(res => res.json())
+    .then(data => {
+      if (data[0]) {
+        const lat = data[0].lat;
+        const lon = data[0].lon;
+
+        const marker = L.marker([lat, lon]).addTo(map)
+          .bindPopup(`<b>NorthernIceSwim ${loc.name}</b><br>${loc.region}`);
+
+        markers.push(marker);
+
+        if (loc.region === "Nunavut") addToSidebar("nunavut", loc, marker);
+        if (loc.region === "NWT") addToSidebar("nwt", loc, marker);
+        if (loc.region === "Yukon") addToSidebar("yukon", loc, marker);
+      }
+    });
+});
+</script>
+
+</body>
+</html>
